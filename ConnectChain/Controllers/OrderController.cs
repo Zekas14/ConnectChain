@@ -33,11 +33,7 @@ namespace ConnectChain.Controllers
         {
             string? supplierId = Request.GetIdFromToken();
             var result = await _mediator.Send(new GetSupplierOrdersQuery(supplierId!,viewModel.OrderStatus));
-            if (!result.isSuccess)
-            {
-                return new FailureResponseViewModel<GetSupplierOrdersResponseViewModel>(result.errorCode, result.message);
-            }
-            return new SuccessResponseViewModel<IReadOnlyList<GetSupplierOrdersResponseViewModel>>(result.data, result.message);
+            return result.ToResponse();
         }
         #endregion 
 
@@ -47,11 +43,7 @@ namespace ConnectChain.Controllers
         public async Task<IActionResult> GetOrderDetails(int orderId)
         {
             var result = await _mediator.Send(new GetOrderDetailsQuery(orderId));
-            if (!result.isSuccess)
-            {
-                return new FailureResponseViewModel<GetOrderDetailsResponseViewModel>(result.errorCode, result.message);
-            }
-            return new SuccessResponseViewModel<GetOrderDetailsResponseViewModel>(result.data, result.message);
+            return result.ToResponse();
         }
         #endregion
 
@@ -67,12 +59,7 @@ namespace ConnectChain.Controllers
                 return new FailureResponseViewModel<bool>(ErrorCode.UnAuthorized,"Unauthorized");
             }
             var response = await _mediator.Send(new PlaceOrderCommand(customerId,viewModel.Discount,viewModel.Notes??""));
-            if (!response.isSuccess)
-            {
-                return new FailureResponseViewModel<bool>(response.errorCode,response.message);
-
-            }
-            return new SuccessResponseViewModel<bool>(true, response.message);
+            return response.ToResponse();
 
         }
 
@@ -89,9 +76,7 @@ namespace ConnectChain.Controllers
                 return new FailureResponseViewModel<CheckoutSummaryResponseViewModel>(ErrorCode.UnAuthorized, "Unauthorized");
             }
             var response = await _mediator.Send(new GetCheckoutSummaryQuery(customerId));
-            return response.isSuccess ?
-                  new SuccessResponseViewModel<CheckoutSummaryResponseViewModel>(response.data, response.message) :
-                  new FailureResponseViewModel<CheckoutSummaryResponseViewModel>(response.errorCode,response.message);
+            return response.ToResponse();
 
         }
         #endregion
@@ -108,9 +93,7 @@ namespace ConnectChain.Controllers
             }
 
             var result = await _mediator.Send(new GetCustomerOrdersQuery(customerId));
-            return result.isSuccess
-                ? new SuccessResponseViewModel<IReadOnlyList<GetCustomerOrdersResponseViewModel>>(result.data, result.message)
-                : new FailureResponseViewModel<IReadOnlyList<GetCustomerOrdersResponseViewModel>>(result.errorCode, result.message);
+            return result.ToResponse();
         }
 
         [HttpGet("GetCustomerOrdersByPage")]
@@ -124,9 +107,7 @@ namespace ConnectChain.Controllers
             }
 
             var result = await _mediator.Send(new GetCustomerOrdersByPageQuery(customerId, paginationParams));
-            return result.isSuccess
-                ? new SuccessResponseViewModel<IReadOnlyList<GetCustomerOrdersResponseViewModel>>(result.data, result.message)
-                : new FailureResponseViewModel<IReadOnlyList<GetCustomerOrdersResponseViewModel>>(result.errorCode, result.message);
+            return result.ToResponse();
         }
 
         [HttpGet("GetCustomerOrderByNumber")]
@@ -140,9 +121,7 @@ namespace ConnectChain.Controllers
             }
 
             var result = await _mediator.Send(new GetCustomerOrderByNumberQuery(customerId, orderNumber));
-            return result.isSuccess
-                ? new SuccessResponseViewModel<GetCustomerOrdersResponseViewModel>(result.data, result.message)
-                : new FailureResponseViewModel<GetCustomerOrdersResponseViewModel>(result.errorCode, result.message);
+            return result.ToResponse();
         }
         #endregion
 
@@ -158,9 +137,7 @@ namespace ConnectChain.Controllers
             }
 
             var result = await _mediator.Send(new CancelOrderCommand(customerId, orderNumber));
-            return result.isSuccess
-                ? new SuccessResponseViewModel<bool>(result.data, result.message)
-                : new FailureResponseViewModel<bool>(result.errorCode, result.message);
+            return result.ToResponse();
         }
 
         [HttpGet("CanCancelOrder/{orderNumber:guid}")]
@@ -174,9 +151,7 @@ namespace ConnectChain.Controllers
             }
 
             var result = await _mediator.Send(new CanCancelOrderQuery(customerId, orderNumber));
-            return result.isSuccess
-                ? new SuccessResponseViewModel<CanCancelOrderResponseViewModel>(result.data, result.message)
-                : new FailureResponseViewModel<CanCancelOrderResponseViewModel>(result.errorCode, result.message);
+            return result.ToResponse();
         }
 
         [HttpGet("GetCancellableOrders")]
@@ -191,9 +166,7 @@ namespace ConnectChain.Controllers
             }
 
             var result = await _mediator.Send(new GetCancellableOrdersQuery(customerId, paginationParams));
-            return result.isSuccess
-                ? new SuccessResponseViewModel<IReadOnlyList<CancellableOrderResponseViewModel>>(result.data, result.message)
-                : new FailureResponseViewModel<IReadOnlyList<CancellableOrderResponseViewModel>>(result.errorCode, result.message);
+            return result.ToResponse();
         }
         #endregion
         #region Place Order From Quotation 
@@ -202,9 +175,7 @@ namespace ConnectChain.Controllers
         public async Task<IActionResult> PlaceOrderFromQuotation([FromQuery]int quotationId)
         {
             var result = await _mediator.Send(new PlaceOrderFromQuotationCommand(quotationId));
-        return result.isSuccess
-                ? new SuccessResponseViewModel<bool>(result.data, result.message)
-                : new FailureResponseViewModel<bool>(result.errorCode, result.message);
+            return result.ToResponse();
         }  
        
         #endregion

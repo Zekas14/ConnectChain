@@ -40,8 +40,7 @@ namespace ConnectChain.Controllers
         public async Task<ResponseViewModel<CustomerProductDetailsResponseViewModel>> CustomerGetProductDetails(int productId)
         {
             var response = await mediator.Send(new CustomerGetProductDetailsQuery(productId));
-            return response.isSuccess ? new SuccessResponseViewModel<CustomerProductDetailsResponseViewModel>(response.data, response.message) :
-                new FailureResponseViewModel<CustomerProductDetailsResponseViewModel>(response.errorCode,response.message);
+            return response.ToResponse();
         }
         #endregion
 
@@ -57,8 +56,7 @@ namespace ConnectChain.Controllers
                 return new FaluireResponseViewModel<IReadOnlyList<GetProductResponseViewModel>>(ErrorCode.UnAuthorized, ErrorCode.UnAuthorized.ToString());
             }*/
             var response = await mediator.Send(new GetSupplierProductsQuery(supplierId));
-            return response.isSuccess ? new SuccessResponseViewModel<IReadOnlyList<GetSupplierProductResponseViewModel>>(response.data)
-                : new FailureResponseViewModel<IReadOnlyList<GetSupplierProductResponseViewModel>>(response.errorCode, response.message);
+            return response.ToResponse();
         }
         #endregion
 
@@ -70,8 +68,7 @@ namespace ConnectChain.Controllers
         {
             var supplierId = Request.GetIdFromToken();
             var response = await mediator.Send(new GetSupplierProductsByPageQuery(supplierId, paginationParams));
-            return response.isSuccess ? new SuccessResponseViewModel<IReadOnlyList<GetSupplierProductResponseViewModel>>(response.data)
-                : new FailureResponseViewModel<IReadOnlyList<GetSupplierProductResponseViewModel>>(response.errorCode, response.message);
+            return response.ToResponse();
         }
         #endregion
 
@@ -81,8 +78,7 @@ namespace ConnectChain.Controllers
         public async Task<IActionResult> GetFilteredProducts(GetFilteredProductsRequestViewModel viewModel)
         {
             var response = await mediator.Send(new GetFilteredProductsQuery(viewModel.Filters));
-            return response.isSuccess ? new SuccessResponseViewModel<IReadOnlyList<GetSupplierProductResponseViewModel>>(response.data)
-                : new FailureResponseViewModel<IReadOnlyList<GetSupplierProductResponseViewModel>>(response.errorCode, response.message);
+            return response.ToResponse();
         }
         #endregion
 
@@ -93,9 +89,7 @@ namespace ConnectChain.Controllers
         public async Task<IActionResult> GetProductDetails([FromQuery] int productId)
         {
             var response = await mediator.Send(new GetProductDetailsQuery(productId));
-            return response.isSuccess ? 
-                new SuccessResponseViewModel<ConnectChain.ViewModel.Product.GetProductDetails.GetProductDetailsResponseViewModel >(response.data)
-                : new FailureResponseViewModel<GetProductDetailsResponseViewModel>(response.errorCode, response.message);
+            return response.ToResponse();
         }
         #endregion
 
@@ -104,27 +98,26 @@ namespace ConnectChain.Controllers
         [Authorization(Role.Supplier)]
         public async Task<IActionResult> AddProduct([FromForm]AddProductRequestViewModel viewModel)
         {
-            if (ModelState.IsValid)
+            if (!ModelState.IsValid)
             {
-              var supplierId = Request.GetIdFromToken();
-
-                var response = await mediator.Send(new AddProductCommand
-                {
-                    Name = viewModel.Name,
-                    Description = viewModel.Description,
-                    Images = viewModel.Images,
-                    MinimumStock = viewModel.MinimumStock,
-                    Price = viewModel.Price,
-                    Stock = viewModel.Stock,
-                    SupplierId = supplierId,
-                    CategoryId = viewModel.CategoryId
-                });
-                return response.isSuccess ? new SuccessResponseViewModel<bool>(response.data, response.message)
-                    : new FailureResponseViewModel<bool>(response.errorCode, response.message);
-
+                var errors = string.Join(", ", ModelState.Select(e => e.Value!.Errors));
+                return FailureResponseViewModel<bool>.BadRequest(errors);
             }
-            var errors = string.Join(", ", ModelState.Select(e => e.Value!.Errors));
-            return new FailureResponseViewModel<bool>(ErrorCode.BadRequest,errors);
+
+            var supplierId = Request.GetIdFromToken();
+
+            var response = await mediator.Send(new AddProductCommand
+            {
+                Name = viewModel.Name,
+                Description = viewModel.Description,
+                Images = viewModel.Images,
+                MinimumStock = viewModel.MinimumStock,
+                Price = viewModel.Price,
+                Stock = viewModel.Stock,
+                SupplierId = supplierId,
+                CategoryId = viewModel.CategoryId
+            });
+            return response.ToResponse();
         }
         #endregion
 
@@ -135,8 +128,7 @@ namespace ConnectChain.Controllers
         public async Task<IActionResult> DeleteProduct(int productId)
         {
             var response = await mediator.Send(new DeleteProductCommand(productId));
-            return response.isSuccess ? new SuccessResponseViewModel<bool>(response.data)
-                : new FailureResponseViewModel<bool>(response.errorCode, response.message);
+            return response.ToResponse();
         }
         #endregion
 
@@ -146,24 +138,24 @@ namespace ConnectChain.Controllers
 
         public async Task<IActionResult> UpdateProduct(int productId,[FromForm] UpdateProductRequestViewModel viewModel)
         {
-            if (ModelState.IsValid)
+            if (!ModelState.IsValid)
             {
-                var response = await mediator.Send(new UpdateProductCommand
-                {
-                    ProductId = productId,
-                    Name = viewModel.Name,
-                    Description = viewModel.Description,
-                    MinimumStock = viewModel.MinimumStock,
-                    Images = viewModel.Images,
-                    Price = viewModel.Price,
-                    Stock = viewModel.Stock,
-                    CategoryId = viewModel.CategoryId
-                });
-                return response.isSuccess ? new SuccessResponseViewModel<bool>(response.data,response.message)
-                    : new FailureResponseViewModel<bool>(response.errorCode, response.message);
+                var errors = string.Join(", ", ModelState.Select(e => e.Value!.Errors));
+                return FailureResponseViewModel<bool>.BadRequest(errors);
             }
-            var errors = string.Join(", ", ModelState.Select(e => e.Value!.Errors));
-            return  FailureResponseViewModel<bool>.BadRequest(errors);
+
+            var response = await mediator.Send(new UpdateProductCommand
+            {
+                ProductId = productId,
+                Name = viewModel.Name,
+                Description = viewModel.Description,
+                MinimumStock = viewModel.MinimumStock,
+                Images = viewModel.Images,
+                Price = viewModel.Price,
+                Stock = viewModel.Stock,
+                CategoryId = viewModel.CategoryId
+            });
+            return response.ToResponse();
         }
         #endregion
 
@@ -174,8 +166,7 @@ namespace ConnectChain.Controllers
         public async Task<IActionResult> AddProductImage( [FromForm ]AddProductImageRequestViewModel viewModel)
         {
             var response = await mediator.Send(new AddProductImageCommand(viewModel.Image, viewModel.ProductId));
-            return response.isSuccess ? new SuccessResponseViewModel<bool>(response.data)
-                : new FailureResponseViewModel<bool>(response.errorCode, response.message);
+            return response.ToResponse();
         }
         #endregion
 
@@ -186,8 +177,7 @@ namespace ConnectChain.Controllers
         public async Task<IActionResult> GetProductForUpdate([FromQuery]int productId)
         {
             var response = await mediator.Send(new GetProductForUpdateQuery(productId));
-            return response.isSuccess ? new SuccessResponseViewModel<GetProductForUpdateResponseViewModel>(response.data)
-                : new FailureResponseViewModel<GetProductForUpdateResponseViewModel>(response.errorCode, response.message);
+            return response.ToResponse();
         }
         #endregion
 
@@ -198,8 +188,7 @@ namespace ConnectChain.Controllers
         public async Task<IActionResult> DeleteProductImage(int id)
         {
             var response = await mediator.Send(new DeleteProdcutImageCommand(id));
-            return response.isSuccess ? new SuccessResponseViewModel<bool>(response.data,response.message)
-                : new FailureResponseViewModel<bool>(response.errorCode, response.message);
+            return response.ToResponse();
         }
         #endregion
 
@@ -216,9 +205,7 @@ namespace ConnectChain.Controllers
             }
 
             var result = await mediator.Send(new GetProductsForCustomerQuery(customerId));
-            return result.isSuccess
-                ? new SuccessResponseViewModel<IReadOnlyList<GetCustomerProductsResponseViewModel>>(result.data, result.message)
-                : new FailureResponseViewModel<IReadOnlyList<GetCustomerProductsResponseViewModel>>(result.errorCode, result.message);
+            return result.ToResponse();
         }
 
         [HttpGet("GetByBusinessType")]
@@ -230,9 +217,7 @@ namespace ConnectChain.Controllers
         {
             string? customerId = Request.GetIdFromToken(); // Optional for wishlist checking
             var result = await mediator.Send(new GetProductsByBusinessTypeQuery(businessType, customerId));
-            return result.isSuccess
-                ? new SuccessResponseViewModel<IReadOnlyList<GetCustomerProductsResponseViewModel>>(result.data, result.message)
-                : new FailureResponseViewModel<IReadOnlyList<GetCustomerProductsResponseViewModel>>(result.errorCode, result.message);
+            return result.ToResponse();
         }
 
         [HttpGet("Search")]
@@ -253,9 +238,7 @@ namespace ConnectChain.Controllers
             var result = await mediator.Send(new GetFilteredProductsForCustomerQuery(
                 customerId, businessType, matchCustomerBusinessType, name, categoryId,
                 minPrice, maxPrice, minSupplierRating, onlyInStock));
-            return result.isSuccess
-                ? new SuccessResponseViewModel<IReadOnlyList<GetCustomerProductsResponseViewModel>>(result.data, result.message)
-                : new FailureResponseViewModel<IReadOnlyList<GetCustomerProductsResponseViewModel>>(result.errorCode, result.message);
+            return result.ToResponse();
         }
 
         [HttpGet("GetRecommendedForCustomer")]
@@ -273,9 +256,7 @@ namespace ConnectChain.Controllers
 
             var result = await mediator.Send(new GetFilteredProductsForCustomerQuery(
                 customerId, null, true, null, null, null, null,minSupplierRating, onlyInStock));
-            return result.isSuccess
-                ? new SuccessResponseViewModel<IReadOnlyList<GetCustomerProductsResponseViewModel>>(result.data, result.message)
-                : new FailureResponseViewModel<IReadOnlyList<GetCustomerProductsResponseViewModel>>(result.errorCode, result.message);
+            return result.ToResponse();
         }
 
         [HttpGet("GetProductsByCategory")]
@@ -286,9 +267,7 @@ namespace ConnectChain.Controllers
         {
             string? customerId = Request.GetIdFromToken(); 
             var result = await mediator.Send(new GetProductsByCategoryQuery(categoryId, customerId));
-            return result.isSuccess
-                ? new SuccessResponseViewModel<IReadOnlyList<GetCustomerProductsResponseViewModel>>(result.data, result.message)
-                : new FailureResponseViewModel<IReadOnlyList<GetCustomerProductsResponseViewModel>>(result.errorCode, result.message);
+            return result.ToResponse();
         }
 
         [HttpGet("GetFilteredProductsByCategory")]
@@ -304,9 +283,7 @@ namespace ConnectChain.Controllers
             string? customerId = Request.GetIdFromToken(); 
             var result = await mediator.Send(new GetFilteredProductsByCategoryQuery(
                 categoryId, customerId, businessType,name, minPrice, maxPrice, minSupplierRating, onlyInStock));
-            return result.isSuccess
-                ? new SuccessResponseViewModel<IReadOnlyList<GetCustomerProductsResponseViewModel>>(result.data, result.message)
-                : new FailureResponseViewModel<IReadOnlyList<GetCustomerProductsResponseViewModel>>(result.errorCode, result.message);
+            return result.ToResponse();
         }
         #endregion
     }
